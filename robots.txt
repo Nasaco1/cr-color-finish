@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://crcolorfinish.it/sitemap.xml
