@@ -1,0 +1,181 @@
+name: Ottimizzazione immagini e SEO (una tantum)
+
+"on":
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  ottimizza:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Installa Pillow
+        run: pip install --quiet pillow
+      - name: Estrae le immagini base64, le ottimizza e aggiunge canonical, dati strutturati e robots.txt
+        run: |
+          python3 - <<'PY'
+          import base64, io, json, os, re
+          from PIL import Image, ImageOps
+
+          def ottimizza(raw, formato, maxdim, qualita=82):
+              im = Image.open(io.BytesIO(raw))
+              im = ImageOps.exif_transpose(im)
+              dim_orig = im.size
+              im.thumbnail((maxdim, maxdim), Image.LANCZOS)
+              buf = io.BytesIO()
+              if formato in ('jpeg', 'jpg'):
+                  im.convert('RGB').save(buf, 'JPEG', quality=qualita, optimize=True, progressive=True)
+              elif formato == 'png':
+                  im.save(buf, 'PNG', optimize=True)
+              elif formato == 'webp':
+                  im.save(buf, 'WEBP', quality=qualita, method=6)
+              dati = buf.getvalue()
+              if len(dati) >= len(raw) and im.size == dim_orig:
+                  dati = raw
+              return dati, dim_orig, im.size
+
+          with open('index.html', encoding='utf-8') as f:
+              originale = f.read()
+          html = originale
+          print('index.html prima:', len(originale.encode('utf-8')), 'byte')
+          assert html.count('name="description"') == 1, 'meta description non univoca'
+          assert 'Vicenza' not in html, 'trovata la parola Vicenza: interrompo'
+          assert 'rel="canonical"' not in html, 'canonical gia presente'
+          assert 'ld+json' not in html, 'dati strutturati gia presenti'
+          img_prima = html.count('<img')
+          alt_prima = html.count('alt=')
+          print('tag img:', img_prima, '- attributi alt:', alt_prima)
+
+          os.makedirs('images', exist_ok=True)
+          contatore = [0]
+          totale_estratte = [0]
+
+          def sostituisci(m):
+              formato = m.group(1).lower()
+              raw = base64.b64decode(re.sub(r'\s+', '', m.group(2)))
+              contesto = m.string[max(0, m.start() - 200):m.start()]
+              if 'rel="icon"' in contesto:
+                  nome, formato, maxdim = 'images/favicon.png', 'png', 180
+              elif 'class="logo"' in contesto:
+                  nome, formato, maxdim = 'images/logo.png', 'png', 512
+              else:
+                  contatore[0] += 1
+                  nome = 'images/foto-%02d.jpg' % contatore[0]
+                  formato, maxdim = 'jpeg', 1400
+              dati, dim_orig, dim_nuova = ottimizza(raw, formato, maxdim)
+              with open(nome, 'wb') as f:
+                  f.write(dati)
+              totale_estratte[0] += len(dati)
+              print(nome, dim_orig, '->', dim_nuova, len(raw), '->', len(dati), 'byte')
+              return nome
+
+          html, n_estratte = re.subn(r'data:image/(png|jpeg|jpg|webp);base64,([A-Za-z0-9+/=\s]+?)(?=")', sostituisci, html)
+          print('immagini estratte da base64:', n_estratte, '- peso totale nuovi file:', totale_estratte[0], 'byte')
+          assert 'data:image' not in html, 'restano immagini base64'
+
+          # Ottimizza anche le foto gia presenti come file separati nella radice
+          for nome in sorted(os.listdir('.')):
+              if not os.path.isfile(nome):
+                  continue
+              ext = nome.rsplit('.', 1)[-1].lower() if '.' in nome else ''
+              if ext not in ('jpg', 'jpeg', 'png', 'webp'):
+                  continue
+              with open(nome, 'rb') as f:
+                  raw = f.read()
+              if nome.startswith('5f6fdedd'):
+                  maxdim, qualita = 1920, 80
+              else:
+                  maxdim, qualita = 1400, 82
+              dati, dim_orig, dim_nuova = ottimizza(raw, ext, maxdim, qualita)
+              if len(dati) < len(raw):
+                  with open(nome, 'wb') as f:
+                      f.write(dati)
+              print('file esistente', nome, dim_orig, '->', dim_nuova, len(raw), '->', min(len(dati), len(raw)), 'byte')
+
+          # Caricamento pigro per le immagini sotto la prima schermata
+          def lazy(m):
+              tag = m.group(0)
+              aggiunta = ''
+              if 'loading=' not in tag and 'fetchpriority' not in tag and 'class="logo"' not in tag:
+                  aggiunta += ' loading="lazy"'
+              if ('loading="lazy"' in tag or aggiunta) and 'decoding=' not in tag:
+                  aggiunta += ' decoding="async"'
+              if not aggiunta:
+                  return tag
+              if tag.endswith('/>'):
+                  return tag[:-2].rstrip() + aggiunta + ' />'
+              return tag[:-1].rstrip() + aggiunta + '>'
+          html = re.sub(r'<img\b[^>]*>', lazy, html)
+
+          # Canonical, preload immagine principale e dati strutturati
+          hero = re.search(r'<img[^>]*fetchpriority="high"[^>]*>', html)
+          hero_src = None
+          if hero:
+              s = re.search(r'src="([^"]+)"', hero.group(0))
+              if s:
+                  hero_src = s.group(1)
+          dati_strutturati = {
+              '@context': 'https://schema.org',
+              '@type': 'HousePainter',
+              'name': 'C.R. Color Finish di Cominetti Roberto',
+              'url': 'https://crcolorfinish.it/',
+              'logo': 'https://crcolorfinish.it/images/logo.png',
+              'image': 'https://crcolorfinish.it/images/logo.png',
+              'telephone': '+39 328 017 9380',
+              'email': 'info@crcolorfinish.it',
+              'address': {
+                  '@type': 'PostalAddress',
+                  'addressLocality': 'Dolceacqua',
+                  'addressRegion': 'IM',
+                  'postalCode': '18035',
+                  'addressCountry': 'IT'
+              },
+              'areaServed': ['Dolceacqua', 'Ventimiglia', 'Bordighera', 'Vallecrosia', 'Camporosso', 'Sanremo', 'Ospedaletti', 'Taggia', 'Imperia'],
+              'openingHoursSpecification': [
+                  {'@type': 'OpeningHoursSpecification', 'dayOfWeek': ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'], 'opens': '09:00', 'closes': '18:30'},
+                  {'@type': 'OpeningHoursSpecification', 'dayOfWeek': 'Saturday', 'opens': '09:00', 'closes': '17:00'},
+                  {'@type': 'OpeningHoursSpecification', 'dayOfWeek': 'Sunday', 'opens': '00:00', 'closes': '00:00'}
+              ],
+              'sameAs': ['https://www.instagram.com/crcolorfinishdolceacqua/']
+          }
+          blocco = '<link rel="canonical" href="https://crcolorfinish.it/" />'
+          if hero_src:
+              blocco += '\n<link rel="preload" as="image" href="' + hero_src + '" fetchpriority="high" />'
+          blocco += '\n<script type="application/ld+json">\n' + json.dumps(dati_strutturati, ensure_ascii=False, indent=2) + '\n</script>'
+          html, n_meta = re.subn(r'(<meta name="description"[^>]*/>)', lambda m: m.group(1) + '\n' + blocco, html, count=1)
+          assert n_meta == 1, 'meta description non trovata'
+
+          assert html.count('<img') == img_prima, 'numero di tag img cambiato'
+          assert html.count('alt=') == alt_prima, 'numero di alt cambiato'
+          assert html.count('rel="canonical"') == 1
+          assert html.count('ld+json') == 1
+          assert html.count('name="description"') == 1
+          with open('index.html', 'w', encoding='utf-8') as f:
+              f.write(html)
+          print('index.html dopo:', len(html.encode('utf-8')), 'byte')
+
+          if not os.path.exists('robots.txt'):
+              with open('robots.txt', 'w', encoding='utf-8') as f:
+                  f.write('User-agent: *\nAllow: /\n\nSitemap: https://crcolorfinish.it/sitemap.xml\n')
+              print('robots.txt creato')
+
+          with open('sitemap.xml', encoding='utf-8') as f:
+              sitemap = f.read()
+          sitemap, n_lastmod = re.subn(r'<lastmod>[^<]*</lastmod>', '<lastmod>2026-12-17</lastmod>', sitemap)
+          assert n_lastmod >= 1, 'lastmod non trovato in sitemap'
+          with open('sitemap.xml', 'w', encoding='utf-8') as f:
+              f.write(sitemap)
+          print('sitemap lastmod aggiornata a 2026-12-17')
+          print('FATTO')
+          PY
+      - name: Commit e pubblicazione (rimuove questo workflow una tantum)
+        run: |
+          rm .github/workflows/ottimizzazione.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git status --short
+          git commit -m "Ottimizza immagini e migliora indicizzazione: canonical, dati strutturati, robots.txt"
+          git push
