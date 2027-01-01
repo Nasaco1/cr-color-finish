@@ -906,7 +906,7 @@
       en:"houses and apartments near the sea, often second homes to put back in order",
       de:"Häuser und Wohnungen nahe am Meer, oft Zweitwohnsitze, die wieder in Ordnung zu bringen sind",
       nl:"huizen en appartementen dicht bij zee, vaak tweede huizen die weer op orde moeten"}},
-    {slug:"bordighera", name:"Bordighera", img:"/assets/hero-foto-3.jpg", alt:"altHero", cap:"cap2", angle:{
+    {local:{it:"A Bordighera lavoro soprattutto su ville, seconde case e appartamenti di proprietari che spesso vivono all'estero: tinteggiatura di interni ed esterni, facciate, trattamento antimuffa, rimozione della carta da parati con successiva ritinteggiatura e spatolato a calce. Preventivi in italiano, francese, inglese, tedesco e olandese; sopralluogo concordabile anche a distanza, con foto e misure su WhatsApp."}, slug:"bordighera", name:"Bordighera", img:"/assets/hero-foto-3.jpg", alt:"altHero", cap:"cap2", angle:{
       it:"ville e appartamenti vista mare, con molti proprietari stranieri di seconde case",
       fr:"villas et appartements vue mer, avec de nombreux propriétaires étrangers de résidences secondaires",
       en:"villas and sea-view apartments, with many foreign second-home owners",
@@ -1058,8 +1058,8 @@
   };
 
   var SEO = {
-    it:{townT:"Imbianchino a {town} — C.R. Color Finish di Cominetti Roberto",
-        townD:"Imbianchino a {town}: interni, facciate, antimuffa, rimozione carta da parati e spatolato a calce. Preventivo chiaro, WhatsApp 328 017 9380.",
+    it:{townT:"Imbianchino a {town} | Tinteggiatura, facciate e antimuffa — C.R. Color Finish",
+        townD:"Imbianchino a {town}: tinteggiatura interni e facciate, antimuffa, rimozione carta da parati e spatolato a calce. Sopralluogo gratuito, WhatsApp 328 017 9380.",
         svcT:"{svc} — Dolceacqua, Ventimiglia, Bordighera, Sanremo | C.R. Color Finish",
         svcIndexT:"Servizi di tinteggiatura e verniciatura — C.R. Color Finish di Cominetti Roberto",
         svcIndexD:"Interni, facciate, rimozione carta da parati, legno, cartongesso esistente, antimuffa e spatolato a calce in Riviera dei Fiori. WhatsApp 328 017 9380."},
@@ -1167,7 +1167,7 @@
       html += pageHero(lang, townName(t, lang), fill(ui.townH1, townName(t, lang)),
         fill(ui.townLead, townName(t, lang)).replace("{angle}", t.angle[lang]));
       html += '<div class="page-body"><div class="wrap page-cols"><div>' +
-        '<h2>' + esc(fill(ui.townSvcH, townName(t, lang))) + '</h2><p>' + esc(fill(ui.townSvcP, townName(t, lang))) + '</p>' +
+        '<h2>' + esc(fill(ui.townSvcH, townName(t, lang))) + '</h2><p>' + esc(fill(ui.townSvcP, townName(t, lang))) + '</p>' + (t.local && t.local[lang] ? '<p>' + esc(t.local[lang]) + '</p>' : '') +
         chipsServices(lang, null) +
         '<h2>' + esc(ui.secondH) + '</h2><p>' + esc(fill(ui.secondP, townName(t, lang))) + '</p>' +
         '<h2>' + esc(ui.nearH) + '</h2>' + chipsTowns(lang, t.slug) +
