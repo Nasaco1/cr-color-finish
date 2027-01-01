@@ -918,7 +918,7 @@
       en:"seaside residences and second homes, to keep well cared for all year round",
       de:"Residenzen und Zweitwohnsitze am Meer, die das ganze Jahr gepflegt bleiben sollen",
       nl:"residenties en tweede huizen aan zee, die het hele jaar verzorgd moeten blijven"}},
-    {slug:"sanremo", name:"Sanremo", img:"/assets/protezioni.jpg", alt:"altGal6", cap:"cap6", angle:{
+    {local:{it:"A Sanremo intervengo su appartamenti, condomini e facciate: tinteggiatura di interni, scale e parti comuni, facciate ed esterni, trattamento antimuffa, rimozione della carta da parati con successiva ritinteggiatura e verniciatura di porte, persiane e portoni in legno. Per gli amministratori di condominio preparo preventivi chiari voce per voce, utili anche per le assemblee."}, slug:"sanremo", name:"Sanremo", img:"/assets/protezioni.jpg", alt:"altGal6", cap:"cap6", angle:{
       it:"appartamenti, condomini e attività, dal singolo ambiente alla facciata",
       fr:"appartements, copropriétés et commerces, d'une seule pièce à la façade",
       en:"apartments, apartment buildings and businesses, from a single room to the whole façade",
@@ -1058,8 +1058,8 @@
   };
 
   var SEO = {
-    it:{townT:"Imbianchino a {town} — C.R. Color Finish di Cominetti Roberto",
-        townD:"Imbianchino a {town}: interni, facciate, antimuffa, rimozione carta da parati e spatolato a calce. Preventivo chiaro, WhatsApp 328 017 9380.",
+    it:{townT:"Imbianchino a {town} | Tinteggiatura, facciate e antimuffa — C.R. Color Finish",
+        townD:"Imbianchino a {town}: tinteggiatura interni e facciate, antimuffa, rimozione carta da parati e spatolato a calce. Sopralluogo gratuito, WhatsApp 328 017 9380.",
         svcT:"{svc} — Dolceacqua, Ventimiglia, Bordighera, Sanremo | C.R. Color Finish",
         svcIndexT:"Servizi di tinteggiatura e verniciatura — C.R. Color Finish di Cominetti Roberto",
         svcIndexD:"Interni, facciate, rimozione carta da parati, legno, cartongesso esistente, antimuffa e spatolato a calce in Riviera dei Fiori. WhatsApp 328 017 9380."},
@@ -1167,7 +1167,7 @@
       html += pageHero(lang, townName(t, lang), fill(ui.townH1, townName(t, lang)),
         fill(ui.townLead, townName(t, lang)).replace("{angle}", t.angle[lang]));
       html += '<div class="page-body"><div class="wrap page-cols"><div>' +
-        '<h2>' + esc(fill(ui.townSvcH, townName(t, lang))) + '</h2><p>' + esc(fill(ui.townSvcP, townName(t, lang))) + '</p>' +
+        '<h2>' + esc(fill(ui.townSvcH, townName(t, lang))) + '</h2><p>' + esc(fill(ui.townSvcP, townName(t, lang))) + '</p>' + (t.local && t.local[lang] ? '<p>' + esc(t.local[lang]) + '</p>' : '') +
         chipsServices(lang, null) +
         '<h2>' + esc(ui.secondH) + '</h2><p>' + esc(fill(ui.secondP, townName(t, lang))) + '</p>' +
         '<h2>' + esc(ui.nearH) + '</h2>' + chipsTowns(lang, t.slug) +
